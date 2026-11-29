@@ -20,7 +20,9 @@ class RULLSTM(nn.Module):
             batch_first=True,
             dropout=dropout if layers > 1 else 0.0,
         )
-        self.head = nn.Sequential(nn.Linear(hidden_size, 32), nn.ReLU(), nn.Linear(32, 1))
+        self.head = nn.Sequential(
+            nn.Linear(hidden_size, 32), nn.ReLU(), nn.Linear(32, 1), nn.Softplus()
+        )
 
     def forward(self, inputs: torch.Tensor) -> torch.Tensor:
         _, (hidden, _) = self.lstm(inputs)

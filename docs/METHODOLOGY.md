@@ -17,7 +17,7 @@ The official test set is retained as an evaluation cohort, separate from the tra
 
 ## Network and optimization
 
-The default network is a two-layer, 64-unit LSTM followed by a 32-unit ReLU layer and scalar output. It is trained with AdamW, mean squared error, gradient norm clipping at 1.0, and validation MAE checkpoint selection. Seeds are set for Python, NumPy, and PyTorch; GPU kernels can still introduce nondeterminism depending on device and backend.
+The default network is a two-layer, 64-unit LSTM followed by a 32-unit ReLU layer and Softplus output so predicted RUL remains positive. It is trained with AdamW, mean squared error, gradient norm clipping at 1.0, and validation MAE checkpoint selection. Seeds are set for Python, NumPy, and PyTorch; GPU kernels can still introduce nondeterminism depending on device and backend.
 
 ## Metrics
 

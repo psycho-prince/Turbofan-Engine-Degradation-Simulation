@@ -57,7 +57,7 @@ python -m cmapss_rul train --subset FD001 --epochs 40
 python -m cmapss_rul evaluate --subset FD001 --checkpoint artifacts/FD001/best.pt
 ```
 
-The trainer selects CUDA automatically when available. For a quick smoke run, use `--epochs 1 --max-train-windows 256`.
+The trainer selects CUDA automatically when available. For a quick smoke run, use `--epochs 1 --max-train-windows 256`. The LSTM uses a Softplus output so RUL estimates stay positive.
 
 ## Predict an engine’s current RUL
 
