@@ -11,6 +11,7 @@ import pandas as pd
 import torch
 from torch.utils.data import DataLoader, TensorDataset
 
+from .baseline import evaluate_validation_baselines
 from .data import (
     FEATURE_COLUMNS,
     download_dataset,
@@ -32,6 +33,22 @@ def _paths(args):
 def command_download(args):
     path = download_dataset(Path(args.data_dir))
     print(f"Dataset extracted to {path}")
+
+
+def command_baseline(args):
+    data_dir = Path(args.data_dir)
+    full = load_training(data_dir / "CMAPSSData", args.subset)
+    train_frame, validation_frame = engine_split(
+        full, args.validation_fraction, args.seed
+    )
+    metrics = evaluate_validation_baselines(
+        train_frame,
+        validation_frame,
+        window=args.window,
+        rul_cap=args.rul_cap,
+        ridge_alpha=args.ridge_alpha,
+    )
+    print(json.dumps({"seed": args.seed, "subset": args.subset, "validation": metrics}, indent=2))
 
 
 def command_train(args):
@@ -77,6 +94,7 @@ def command_train(args):
                     "input_columns": FEATURE_COLUMNS,
                     "subset": args.subset,
                     "seed": args.seed,
+                    "best_epoch": epoch,
                     "validation_metrics": metrics,
                 },
                 best_path,
@@ -128,6 +146,16 @@ def build_parser():
     download.add_argument("--data-dir", default="data/raw")
     download.add_argument("--subset", choices=[f"FD{i:03d}" for i in range(1, 5)], default="FD001")
     download.set_defaults(func=command_download)
+
+    baseline = subparsers.add_parser("baseline", help="Score non-sequential models on held-out engines.")
+    baseline.add_argument("--subset", choices=[f"FD{i:03d}" for i in range(1, 5)], default="FD001")
+    baseline.add_argument("--data-dir", default="data/raw")
+    baseline.add_argument("--window", type=int, default=30)
+    baseline.add_argument("--rul-cap", type=float, default=125.0)
+    baseline.add_argument("--validation-fraction", type=float, default=0.2)
+    baseline.add_argument("--ridge-alpha", type=float, default=100.0)
+    baseline.add_argument("--seed", type=int, default=42)
+    baseline.set_defaults(func=command_baseline)
 
     train = subparsers.add_parser("train", help="Fit an LSTM and save the best validation checkpoint.")
     train.add_argument("--subset", choices=[f"FD{i:03d}" for i in range(1, 5)], default="FD001")

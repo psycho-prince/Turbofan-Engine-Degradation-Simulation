@@ -41,7 +41,8 @@
 - Train-only feature normalization, fixed-length sequence windows, and a configurable capped RUL target.
 - Official final-cycle scoring with MAE, RMSE, and the asymmetric NASA score.
 - CLI for download, training, evaluation, and prediction from an engine CSV.
-- Research notes and explicit limitations; **no benchmark results are claimed until a run is recorded**.
+- Repeated engine-held-out validation study with a median baseline and regularized ridge baseline.
+- Research notes that distinguish validated comparisons from smoke checks and exposed test data.
 
 ## Quick start
 
@@ -49,12 +50,13 @@ Python 3.10+ is recommended. Install PyTorch appropriate for your CPU/GPU from [
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\\Scripts\\activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 python -m pip install -e '.[dev]'
 
 python -m cmapss_rul download --subset FD001
 python -m cmapss_rul train --subset FD001 --epochs 40
 python -m cmapss_rul evaluate --subset FD001 --checkpoint artifacts/FD001/best.pt
+python -m cmapss_rul baseline --subset FD001 --seed 42
 ```
 
 The trainer selects CUDA automatically when available. For a quick smoke run, use `--epochs 1 --max-train-windows 256`. The LSTM uses a Softplus output so RUL estimates stay positive.
@@ -75,14 +77,49 @@ The command uses the latest window from the CSV and prints an estimated non-nega
 
 C-MAPSS rows have 26 values: engine ID, cycle, 3 operating settings, and 21 sensor channels. The model consumes settings plus sensors (24 features). Training RUL is calculated from each run-to-failure trajectory and capped at 125 cycles by default. The official test trajectories end before failure and include final-cycle RUL labels.
 
+### Dataset actually used
+
+The archive from the [NASA Prognostics Center of Excellence repository](https://www.nasa.gov/intelligent-systems-division/discovery-and-systems-health/pcoe/pcoe-data-set-repository/) was downloaded from the [exact archive URL you provided](https://phm-datasets.s3.amazonaws.com/NASA/6.+Turbofan+Engine+Degradation+Simulation+Data+Set.zip) on **2026-11-29**. The archive contains FD001–FD004; the training and validation experiments reported here use **FD001** only.
+
+| FD001 file | Rows | SHA-256 |
+|---|---:|---|
+| `train_FD001.txt` | 20,631 | `963b5e22825b34d8b21c69e1aeb4af3e647050eb672ee8834ba4b5d91d2de0f8` |
+| `test_FD001.txt` | 13,096 | `3cda7109ce17bafb5443f2ac926cfcf88154b941b8c4cf95eb55d1ddd6f52851` |
+| `RUL_FD001.txt` | 100 | `a19c8ec94931949d0485bdc35118206e9c81c4547b422efb9cf86f4ceddbceca` |
+
+Raw data is not checked into this repository. The test files and labels were used once during development to verify the evaluation path, so they are **not an untouched blind test set** for this project. Do not present those smoke-check scores as final test performance.
+
 Read [Dataset specification](docs/DATASET.md), [Methodology](docs/METHODOLOGY.md), and [Research notes](research/NOTES.md) before interpreting results. Dataset source and citation details are in [SOURCES.md](SOURCES.md).
+
+## Validation results
+
+Three FD001 runs used seeds 42, 43, and 44. Each run trained on full training trajectories for up to five epochs, selected a checkpoint by held-out validation MAE, and held out 20 of the 100 training engines. The baselines used the same engine split and capped labels.
+
+| Method | Validation MAE (cycles) | Validation RMSE (cycles) | Asymmetric score |
+|---|---:|---:|---:|
+| LSTM | 12.50 ± 2.27 | 16.03 ± 1.85 | 22,626 ± 6,496 |
+| Ridge on window summaries | 15.20 ± 0.61 | 18.97 ± 0.65 | 28,257 ± 2,557 |
+| Training-label median | 35.94 ± 0.86 | 44.77 ± 1.59 | 6,096,224 ± 902,943 |
+
+Values are mean ± sample standard deviation across three seed-specific splits. They are descriptive run variability, **not confidence intervals or a significance test**. The LSTM was selected from only five epochs; these preliminary validation results do not establish generalization to other subsets or real engines. Commands, per-seed engine IDs, scores, environment, and hashes are in [`research/results/FD001_validation_3seed_5epoch.json`](research/results/FD001_validation_3seed_5epoch.json).
+
+The official test set was accessed separately during earlier pipeline debugging. Its scores are intentionally excluded from this comparison and must not be presented as a blind final result. A publishable benchmark should freeze the method first, then evaluate the official test set once under a recorded protocol.
 
 ## Tests
 
-Run the preprocessing, sequence, split, and metric regression suite with:
+Run the preprocessing, sequence, split, baseline, metric, and model regression suite with:
 
 ```bash
 python -m pytest -q
+```
+
+Reproduce the three-seed validation study (full data, five epochs per seed):
+
+```bash
+python research/run_validation_study.py \
+  --data-dir data/raw \
+  --output-dir artifacts/validation-study \
+  --epochs 5 --seeds 42 43 44 --cpu
 ```
 
 ## Repository map

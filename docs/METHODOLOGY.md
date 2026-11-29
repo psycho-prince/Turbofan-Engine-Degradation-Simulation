@@ -37,3 +37,12 @@ A checkpoint stores the feature normalization parameters, architecture size, seq
 - Simulated sensors and failure processes differ from real aircraft data; benchmark performance is not evidence of operational readiness.
 - A point estimate has no calibrated uncertainty interval and does not account for maintenance policy, costs, or censoring outside the benchmark setup.
 - Sequence padding and target capping are modeling choices, not properties guaranteed by NASA.
+
+## Reference baselines
+
+`cmapss-rul baseline` reports two held-out-engine comparators on the same split:
+
+- **Training-label median:** median of capped training-row RUL, repeated as the validation prediction.
+- **Ridge endpoint summary:** closed-form ridge regression (`alpha=100`) over the latest normalized feature values, window means, and first-to-last changes. Its engineered features are standardized using the training windows only.
+
+`research/run_validation_study.py` repeats this comparison with different seeded engine-level holdouts and trains the LSTM on the full training windows for each run. The script selects the checkpoint by validation MAE and writes the per-seed engine IDs and results to JSON. The aggregate mean and sample standard deviation describe run variability; they are not confidence intervals. The official test cohort is not part of the repeated study.
