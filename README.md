@@ -91,19 +91,19 @@ Raw data is not checked into this repository. The test files and labels were use
 
 Read [Dataset specification](docs/DATASET.md), [Methodology](docs/METHODOLOGY.md), and [Research notes](research/NOTES.md) before interpreting results. Dataset source and citation details are in [SOURCES.md](SOURCES.md).
 
-## Validation results
+## Scientific validation
 
-Three FD001 runs used seeds 42, 43, and 44. Each run trained on full training trajectories for up to five epochs, selected a checkpoint by held-out validation MAE, and held out 20 of the 100 training engines. The baselines used the same engine split and capped labels.
+The primary result is a **five-fold engine-grouped cross-validation** over all 100 FD001 training engines. Each engine appears in exactly one held-out fold. For each held-out engine, its observed history is cut at a seeded random point between 50% and 95% of its trajectory; the remaining cycles define endpoint RUL. Models train on the other 80 engines. Normalization is fit only on training engines, and the LSTM checkpoint is selected by capped validation-endpoint MAE with early stopping.
 
-| Method | Validation MAE (cycles) | Validation RMSE (cycles) | Asymmetric score |
+| Model | Out-of-fold MAE (cycles) | Out-of-fold RMSE (cycles) | Asymmetric score (sum) |
 |---|---:|---:|---:|
-| LSTM | 12.50 ± 2.27 | 16.03 ± 1.85 | 22,626 ± 6,496 |
-| Ridge on window summaries | 15.20 ± 0.61 | 18.97 ± 0.65 | 28,257 ± 2,557 |
-| Training-label median | 35.94 ± 0.86 | 44.77 ± 1.59 | 6,096,224 ± 902,943 |
+| LSTM (32 hidden units, 2 layers) | **10.31** | **13.81** | **349.2** |
+| Ridge on endpoint/window summaries | 18.45 | 22.06 | 1,404.8 |
+| Training-label median | 44.83 | 51.50 | 102,126.8 |
 
-Values are mean ± sample standard deviation across three seed-specific splits. They are descriptive run variability, **not confidence intervals or a significance test**. The LSTM was selected from only five epochs; these preliminary validation results do not establish generalization to other subsets or real engines. Commands, per-seed engine IDs, scores, environment, and hashes are in [`research/results/FD001_validation_3seed_5epoch.json`](research/results/FD001_validation_3seed_5epoch.json).
+Across 100 paired held-out engine predictions, the LSTM reduced MAE by **8.14 cycles** versus ridge. A 5,000-resample paired engine bootstrap gave a 95% interval of **−10.50 to −5.75 cycles** for LSTM minus ridge MAE. This interval is conditional on these fitted fold models; it does not include retraining, hyperparameter-selection, or dataset uncertainty.
 
-The official test set was accessed separately during earlier pipeline debugging. Its scores are intentionally excluded from this comparison and must not be presented as a blind final result. A publishable benchmark should freeze the method first, then evaluate the official test set once under a recorded protocol.
+This is meaningful internal validation, not a final operational claim. Validation censor points are synthetically sampled and may not match the official test censoring process. Only FD001 is covered. The official test labels were accessed earlier during integration debugging, so the official test set is not blind for this project and no official test score is reported as confirmatory. See the [full protocol and per-engine predictions](research/results/FD001_5fold_grouped_cv.json) and [OOF prediction table](research/results/FD001_oof_predictions.csv). The earlier three-seed row-level study is retained as exploratory in [`research/results/FD001_validation_3seed_5epoch.json`](research/results/FD001_validation_3seed_5epoch.json).
 
 ## Tests
 
@@ -113,13 +113,15 @@ Run the preprocessing, sequence, split, baseline, metric, and model regression s
 python -m pytest -q
 ```
 
-Reproduce the three-seed validation study (full data, five epochs per seed):
+Reproduce the five-fold study (CPU example):
 
 ```bash
-python research/run_validation_study.py \
+OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 python research/run_grouped_cv.py \
   --data-dir data/raw \
-  --output-dir artifacts/validation-study \
-  --epochs 5 --seeds 42 43 44 --cpu
+  --output-dir artifacts/grouped-cv \
+  --subset FD001 --folds 5 --seed 42 \
+  --epochs 20 --patience 5 --hidden-size 32 --batch-size 256 \
+  --censor-low 0.5 --censor-high 0.95 --bootstrap-samples 5000 --cpu
 ```
 
 ## Repository map

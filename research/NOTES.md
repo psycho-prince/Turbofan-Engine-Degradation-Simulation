@@ -23,8 +23,8 @@ Can a compact LSTM use recent C-MAPSS operating-setting and sensor sequences to 
 
 ## Suggested experiment plan
 
-- Establish a reproducible FD001 baseline with seeds 42, 43, and 44; retain engine-level validation metrics for every run.
-- Compare against simple baselines (constant training median RUL and a non-sequential regression model).
+- Extend the grouped FD001 study with alternative censoring distributions, window lengths, and target caps; preregister each comparison before execution.
+- Repeat the grouped protocol on FD002–FD004 and report each subset separately.
 - Change one factor at a time: sensor-only vs sensors+settings; target cap; sequence length; LSTM size.
 - Before making a final test claim, obtain an untouched cohort or define a frozen protocol for a fresh independent evaluation; the official FD001 test labels have already been inspected during integration.
 - Repeat on FD002–FD004 and report each subset separately; avoid pooling results without explaining differing conditions and faults.
@@ -33,7 +33,8 @@ Can a compact LSTM use recent C-MAPSS operating-setting and sensor sequences to 
 
 | Date | Commit | Subset | Seed | Config | Validation MAE/RMSE | Official test MAE/RMSE/score | Notes |
 |---|---|---|---:|---|---|---|---|
-| 2026-11-29 | See result artifact | FD001 | 42, 43, 44 | 30-cycle window; cap 125; 5 epochs | LSTM 12.498 ± 2.270 / 16.034 ± 1.854 | Not reported as blind | Three engine-level validation splits; exploratory |
+| 2026-11-29 | See primary result artifact | FD001 | 42 + fold index | 5-fold grouped CV; hidden 32; max 20 epochs | OOF LSTM 10.309 / 13.808 | Not reported as blind | Paired bootstrap vs ridge: MAE delta −8.144, 95% interval [−10.497, −5.745]; synthetic censoring |
+| 2026-11-29 | See exploratory result artifact | FD001 | 42, 43, 44 | 30-cycle window; cap 125; 5 epochs | LSTM 12.498 ± 2.270 / 16.034 ± 1.854 | Not reported as blind | Three engine-level validation splits; exploratory |
 
 ## Open questions
 
@@ -70,3 +71,21 @@ The official FD001 test files and RUL labels were accessed during earlier develo
 ### Data fingerprint
 
 The downloaded FD001 training, test, and RUL file SHA-256 values are recorded in the README and the JSON result artifact. Raw files and trained checkpoints remain excluded from Git.
+
+## Primary validation: grouped five-fold out-of-fold study
+
+The project’s primary empirical result is `research/results/FD001_5fold_grouped_cv.json`. It uses all 100 FD001 training engines in five disjoint 80/20 grouped folds. A single random endpoint is created for each validation engine by sampling a censor fraction uniformly between 0.50 and 0.95 of that trajectory’s failure cycle. The model sees only cycles through that cutoff; remaining cycles form the actual endpoint RUL. Each engine contributes one OOF prediction. No FD001 benchmark test files or labels are read by the study script.
+
+The model is a two-layer 32-hidden-unit LSTM, trained on full windows from each fold’s 80 training engines. Inputs are 30-cycle windows with 24 train-normalized settings/sensor features; row-level targets are capped at 125. Up to 20 epochs are run with patience 5; checkpoint selection minimizes validation endpoint MAE after capping predictions and targets. The ridge baseline uses the same training fold and endpoint window summaries; the median baseline uses the training fold’s capped row-label median.
+
+| Method | OOF MAE | OOF RMSE | Asymmetric score sum |
+|---|---:|---:|---:|
+| LSTM | 10.309 | 13.808 | 349.200 |
+| Ridge endpoint summary | 18.454 | 22.059 | 1,404.813 |
+| Training-label median | 44.830 | 51.501 | 102,126.812 |
+
+For paired LSTM-minus-ridge engine MAE, the observed difference is −8.144 cycles and the percentile 95% paired bootstrap interval is [−10.497, −5.745], using 5,000 resamples of held-out engines. This interval is conditional on the five fitted fold models; it does not incorporate retraining, hyperparameter search, or dataset uncertainty. It is not a clinical/operational reliability guarantee or proof of broad generalization.
+
+**Scope limitations:** the censoring scheme is a documented synthetic design and may not match the official test censoring mechanism. The study covers FD001 only. The official test labels were accessed earlier to debug software integration, so that benchmark cohort is not blind for this repository; no official-test result is used as confirmatory evidence. The one-epoch smoke metrics and three-seed row-level comparison below are exploratory only.
+
+The full per-engine OOF predictions are in `research/results/FD001_oof_predictions.csv`. Run `OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 python research/run_grouped_cv.py --help` for options; the exact configuration is saved in the result JSON and shown in the README.

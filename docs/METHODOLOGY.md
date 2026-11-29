@@ -46,3 +46,9 @@ A checkpoint stores the feature normalization parameters, architecture size, seq
 - **Ridge endpoint summary:** closed-form ridge regression (`alpha=100`) over the latest normalized feature values, window means, and first-to-last changes. Its engineered features are standardized using the training windows only.
 
 `research/run_validation_study.py` repeats this comparison with different seeded engine-level holdouts and trains the LSTM on the full training windows for each run. The script selects the checkpoint by validation MAE and writes the per-seed engine IDs and results to JSON. The aggregate mean and sample standard deviation describe run variability; they are not confidence intervals. The official test cohort is not part of the repeated study.
+
+## Grouped endpoint cross-validation
+
+The primary study uses five disjoint folds over the 100 FD001 training engines. A validation endpoint for each engine is censored at a seeded random fraction from 0.50 to 0.95 of its failure cycle; the model receives only the prefix and is scored against the remaining cycles. All feature scaling is fit on the fold's training engines. One endpoint prediction per engine is pooled for out-of-fold MAE, RMSE, and asymmetric score. A paired bootstrap resamples engines 5,000 times to estimate the interval for the LSTM-minus-ridge MAE difference.
+
+The endpoint censor distribution is an explicit synthetic validation choice, not an assertion about the official test censoring process. The bootstrap interval is conditional on these fold models and does not include refitting or model-selection uncertainty. See the result JSON for fold assignments, cutoffs, predictions, and environment.
