@@ -30,8 +30,7 @@ def _paths(args):
 
 
 def command_download(args):
-    data_dir, _ = _paths(args)
-    path = download_dataset(data_dir)
+    path = download_dataset(Path(args.data_dir))
     print(f"Dataset extracted to {path}")
 
 
@@ -94,7 +93,7 @@ def _load_model(checkpoint_path, device):
 
 
 def command_evaluate(args):
-    data_dir, _ = _paths(args)
+    data_dir = Path(args.data_dir)
     device = torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
     model, checkpoint = _load_model(Path(args.checkpoint), device)
     frame, official_rul = load_official_test(data_dir / "CMAPSSData", checkpoint["subset"])

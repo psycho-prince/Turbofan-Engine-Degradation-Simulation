@@ -1,69 +1,103 @@
-# Turbofan Engine Failure Predictor
+<div align="center">
 
-A reproducible PyTorch LSTM baseline for estimating **remaining useful life (RUL)** from NASA's simulated C-MAPSS turbofan engine data. The project starts with subset **FD001** and includes data acquisition, leakage-aware engine-level validation, training, official test-set scoring, and a single-engine prediction command.
+# `psycho-prince/Turbofan-Engine-Degradation-Simulation`
 
-> This is a research/learning demonstration using simulated data. It is not certified for aircraft maintenance, flight safety, or operational decisions.
+### NASA C-MAPSS · LSTM Remaining Useful Life (RUL) Predictor
 
-## What it does
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![PyTorch](https://img.shields.io/badge/Model-PyTorch%20LSTM-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![Dataset](https://img.shields.io/badge/Data-NASA%20C--MAPSS-0B3D91)](https://data.nasa.gov/dataset/c-mapss-aircraft-engine-simulator-data)
+[![License: MIT](https://img.shields.io/badge/Code%20License-MIT-green.svg)](LICENSE)
+[![PR](https://img.shields.io/badge/Project-Research%20Baseline-orange)](research/NOTES.md)
 
-- Downloads and extracts the original C-MAPSS archive without committing the data.
-- Parses each row as engine ID, cycle, 3 operating settings, and 21 sensors.
-- Creates capped RUL targets (`min(cycles_to_failure, 125)`) for training.
-- Builds fixed-length temporal windows and trains a two-layer LSTM regressor.
-- Splits training engines by ID for validation, preventing windows from one engine appearing in both partitions.
-- Evaluates final-cycle predictions on the official test trajectories using MAE, RMSE, and the asymmetric NASA scoring function.
+```text
+                    .--------------------------------------.
+              ______|                                      |______
+         ____/      |   INLET       COMPRESSOR   COMBUSTOR  |      \____
+        /           |    >>>           >>>         (###)    |           \
+       |  [FAN]=====|=====[HPC]========[HPT]=======[LPT]====|===> THRUST |
+        \__________|______________________________________|___________/
+                               ||  ||
+                         sensor sequence
+                       [s1 ... s21]  + settings
+                               ||
+                               \/
+                    +-----------------------+
+                    |  LSTM  ->  RUL cycles |
+                    +-----------------------+
+```
+
+**Estimate how many simulated operating cycles remain before engine failure.**
+
+</div>
+
+> **Research/learning only.** C-MAPSS is simulated engine data. This model is not validated or certified for aircraft maintenance, flight safety, or operational decisions.
+
+## What’s inside
+
+- Reproducible PyTorch LSTM baseline for NASA C-MAPSS subsets FD001–FD004.
+- Downloader for the original archive; raw data stays out of Git.
+- Engine-level train/validation split to prevent windows from the same engine leaking across partitions.
+- Train-only feature normalization, fixed-length sequence windows, and a configurable capped RUL target.
+- Official final-cycle scoring with MAE, RMSE, and the asymmetric NASA score.
+- CLI for download, training, evaluation, and prediction from an engine CSV.
+- Research notes and explicit limitations; **no benchmark results are claimed until a run is recorded**.
 
 ## Quick start
 
-Python 3.10+ is recommended. From the repository root:
+Python 3.10+ is recommended. Install PyTorch appropriate for your CPU/GPU from [pytorch.org](https://pytorch.org/get-started/locally/), then install the project:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\\Scripts\\activate
 python -m pip install -e '.[dev]'
+
 python -m cmapss_rul download --subset FD001
 python -m cmapss_rul train --subset FD001 --epochs 40
 python -m cmapss_rul evaluate --subset FD001 --checkpoint artifacts/FD001/best.pt
 ```
 
-Training can use a CUDA device automatically when available. For a quick smoke run, reduce `--epochs` and `--max-train-windows`.
+The trainer selects CUDA automatically when available. For a quick smoke run, use `--epochs 1 --max-train-windows 256`.
 
-## Data layout
+## Predict an engine’s current RUL
 
-The downloader places source files in `data/raw/`:
-
-```text
-data/raw/CMAPSSData/
-├── train_FD001.txt
-├── test_FD001.txt
-└── RUL_FD001.txt
-```
-
-To use a manually downloaded copy, extract the three relevant files into that directory. Raw data and model artifacts are excluded from Git.
-
-## Commands
+Provide a CSV with chronological rows and columns `setting_1`, `setting_2`, `setting_3`, and `sensor_1` through `sensor_21`:
 
 ```bash
-python -m cmapss_rul download --subset FD001
-python -m cmapss_rul train --subset FD001 --window 30 --rul-cap 125 --epochs 40
-python -m cmapss_rul evaluate --subset FD001 --checkpoint artifacts/FD001/best.pt
-python -m cmapss_rul predict --checkpoint artifacts/FD001/best.pt --input-csv path/to/engine.csv
+python -m cmapss_rul predict \
+  --checkpoint artifacts/FD001/best.pt \
+  --input-csv examples/engine_history.csv
 ```
 
-`input-csv` must contain chronologically ordered rows with `setting_1..3` and `sensor_1..21`. It may also contain `unit` and `cycle`; those columns are ignored as features. The model uses only the latest `window` rows and reports a non-negative RUL estimate.
+The command uses the latest window from the CSV and prints an estimated non-negative RUL in cycles. `unit` and `cycle` columns are optional and are not model inputs.
 
-## Project map
+## Data and method
 
-- `src/cmapss_rul/data.py` — archive handling, parsing, target construction, windows, metrics.
-- `src/cmapss_rul/model.py` — LSTM architecture and train/evaluation loops.
-- `src/cmapss_rul/cli.py` — downloader, training, evaluation, and prediction commands.
-- `docs/` — data specification, methodology, and limitations.
-- `research/` — source-linked research notes and experiment log template.
+C-MAPSS rows have 26 values: engine ID, cycle, 3 operating settings, and 21 sensor channels. The model consumes settings plus sensors (24 features). Training RUL is calculated from each run-to-failure trajectory and capped at 125 cycles by default. The official test trajectories end before failure and include final-cycle RUL labels.
 
-See [Methodology](docs/METHODOLOGY.md), [Dataset specification](docs/DATASET.md), [Research notes](research/NOTES.md), and [Contributing](CONTRIBUTING.md).
+Read [Dataset specification](docs/DATASET.md), [Methodology](docs/METHODOLOGY.md), and [Research notes](research/NOTES.md) before interpreting results. Dataset source and citation details are in [SOURCES.md](SOURCES.md).
 
-## Citation and provenance
+## Tests
 
-Dataset citation: A. Saxena and K. Goebel (2008), “Turbofan Engine Degradation Simulation Data Set,” NASA Ames Prognostics Data Repository, NASA Ames Research Center, Moffett Field, CA. See [SOURCES.md](SOURCES.md) for source links and the project paper citation.
+Run the preprocessing, sequence, split, and metric regression suite with:
 
-The dataset is simulated, not in-service aircraft telemetry. The repository does not redistribute the data. Check the source page for current terms and availability before use.
+```bash
+python -m pytest -q
+```
+
+## Repository map
+
+```text
+src/cmapss_rul/   data ingestion, LSTM, training, evaluation, CLI
+research/         source-linked notes and experiment log
+docs/             dataset definition and modeling protocol
+tests/            preprocessing and metric regression tests
+```
+
+## Reproducibility and safety
+
+Keep raw archives, model checkpoints, and operational data out of Git. Report the subset, seed, command, environment, engine split, and all metrics with any result. Never tune repeatedly against the official test set and describe it as an untouched evaluation. Read [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before proposing changes.
+
+## Citation
+
+A. Saxena and K. Goebel (2008), “Turbofan Engine Degradation Simulation Data Set,” NASA Ames Prognostics Data Repository, NASA Ames Research Center, Moffett Field, CA. The dataset is simulated and is not a record of in-service aircraft measurements.

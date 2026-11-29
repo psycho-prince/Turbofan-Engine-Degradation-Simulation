@@ -100,7 +100,13 @@ def make_windows(
         group = group.sort_values("cycle")
         values = group[FEATURE_COLUMNS].to_numpy(dtype=np.float32)
         values = (values - mean) / std
-        labels = group["rul"].to_numpy(dtype=np.float32)
+        if "rul" in group:
+            labels = group["rul"].to_numpy(dtype=np.float32)
+        elif final_only:
+            # Official test and inference histories do not contain row-level labels.
+            labels = np.zeros(len(group), dtype=np.float32)
+        else:
+            raise ValueError("Training windows require a 'rul' target column.")
         ends = [len(values) - 1] if final_only else range(len(values))
         for end in ends:
             start = max(0, end - window + 1)
