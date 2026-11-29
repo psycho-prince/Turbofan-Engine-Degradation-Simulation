@@ -1,0 +1,269 @@
+{
+  "subset": "FD001",
+  "split_protocol": "seeded 80/20 engine-level holdout; train-only normalization",
+  "records": [
+    {
+      "seed": 42,
+      "subset": "FD001",
+      "validation_engines": [
+        3,
+        5,
+        19,
+        22,
+        25,
+        26,
+        28,
+        34,
+        43,
+        51,
+        52,
+        53,
+        57,
+        60,
+        62,
+        72,
+        82,
+        93,
+        98,
+        100
+      ],
+      "epochs_requested": 5,
+      "window": 30,
+      "rul_cap": 125.0,
+      "ridge_alpha": 100.0,
+      "lstm": {
+        "mae": 14.75987293112439,
+        "rmse": 17.773102974309626,
+        "nasa_score": 27671.61638197294
+      },
+      "baselines": {
+        "training_median": {
+          "mae": 36.809968847352025,
+          "rmse": 46.310478686114564,
+          "nasa_score": 6909743.208317795
+        },
+        "ridge_endpoint_summary": {
+          "mae": 15.356918475305351,
+          "rmse": 19.193068042267306,
+          "nasa_score": 30928.09548297671
+        }
+      },
+      "best_epoch": 5,
+      "batch_size": 256,
+      "hidden_size": 64,
+      "learning_rate": 0.001,
+      "optimizer": "AdamW",
+      "loss": "MSE"
+    },
+    {
+      "seed": 43,
+      "subset": "FD001",
+      "validation_engines": [
+        2,
+        4,
+        6,
+        7,
+        9,
+        24,
+        26,
+        27,
+        42,
+        54,
+        56,
+        58,
+        77,
+        78,
+        79,
+        83,
+        94,
+        96,
+        97,
+        100
+      ],
+      "epochs_requested": 5,
+      "window": 30,
+      "rul_cap": 125.0,
+      "ridge_alpha": 100.0,
+      "lstm": {
+        "mae": 10.219685798155755,
+        "rmse": 14.083429695692697,
+        "nasa_score": 15296.684265817057
+      },
+      "baselines": {
+        "training_median": {
+          "mae": 35.09739368998628,
+          "rmse": 43.13112046784863,
+          "nasa_score": 5124711.390267284
+        },
+        "ridge_endpoint_summary": {
+          "mae": 14.531039702766934,
+          "rmse": 18.23263732614001,
+          "nasa_score": 28011.2955033533
+        }
+      },
+      "best_epoch": 5,
+      "batch_size": 256,
+      "hidden_size": 64,
+      "learning_rate": 0.001,
+      "optimizer": "AdamW",
+      "loss": "MSE"
+    },
+    {
+      "seed": 44,
+      "subset": "FD001",
+      "validation_engines": [
+        1,
+        17,
+        19,
+        22,
+        27,
+        28,
+        36,
+        41,
+        53,
+        54,
+        63,
+        66,
+        73,
+        74,
+        80,
+        84,
+        85,
+        88,
+        89,
+        95
+      ],
+      "epochs_requested": 5,
+      "window": 30,
+      "rul_cap": 125.0,
+      "ridge_alpha": 100.0,
+      "lstm": {
+        "mae": 12.51414515859439,
+        "rmse": 16.245739314609352,
+        "nasa_score": 24910.640915862386
+      },
+      "baselines": {
+        "training_median": {
+          "mae": 35.89664462405094,
+          "rmse": 44.879002976400535,
+          "nasa_score": 6254218.830391092
+        },
+        "ridge_endpoint_summary": {
+          "mae": 15.709148742628066,
+          "rmse": 19.46804490116907,
+          "nasa_score": 25832.652220371096
+        }
+      },
+      "best_epoch": 5,
+      "batch_size": 256,
+      "hidden_size": 64,
+      "learning_rate": 0.001,
+      "optimizer": "AdamW",
+      "loss": "MSE"
+    }
+  ],
+  "summary": {
+    "lstm": {
+      "mae": {
+        "mean": 12.497901295958178,
+        "std": 2.2701371539839825,
+        "per_seed": [
+          14.75987293112439,
+          10.219685798155755,
+          12.51414515859439
+        ]
+      },
+      "rmse": {
+        "mean": 16.034090661537224,
+        "std": 1.853919790604595,
+        "per_seed": [
+          17.773102974309626,
+          14.083429695692697,
+          16.245739314609352
+        ]
+      },
+      "nasa_score": {
+        "mean": 22626.313854550797,
+        "std": 6496.025616647991,
+        "per_seed": [
+          27671.61638197294,
+          15296.684265817057,
+          24910.640915862386
+        ]
+      }
+    },
+    "training_median": {
+      "mae": {
+        "mean": 35.93466905379642,
+        "std": 0.8569205391106427,
+        "per_seed": [
+          36.809968847352025,
+          35.09739368998628,
+          35.89664462405094
+        ]
+      },
+      "rmse": {
+        "mean": 44.77353404345458,
+        "std": 1.5923009897241005,
+        "per_seed": [
+          46.310478686114564,
+          43.13112046784863,
+          44.879002976400535
+        ]
+      },
+      "nasa_score": {
+        "mean": 6096224.47632539,
+        "std": 902943.1376341797,
+        "per_seed": [
+          6909743.208317795,
+          5124711.390267284,
+          6254218.830391092
+        ]
+      }
+    },
+    "ridge_endpoint_summary": {
+      "mae": {
+        "mean": 15.199035640233452,
+        "std": 0.6047151971452226,
+        "per_seed": [
+          15.356918475305351,
+          14.531039702766934,
+          15.709148742628066
+        ]
+      },
+      "rmse": {
+        "mean": 18.964583423192128,
+        "std": 0.6486230684883485,
+        "per_seed": [
+          19.193068042267306,
+          18.23263732614001,
+          19.46804490116907
+        ]
+      },
+      "nasa_score": {
+        "mean": 28257.347735567033,
+        "std": 2556.6172545653485,
+        "per_seed": [
+          30928.09548297671,
+          28011.2955033533,
+          25832.652220371096
+        ]
+      }
+    }
+  },
+  "official_test_in_this_study": false,
+  "environment": {
+    "python": "3.13.12",
+    "platform": "Linux-6.19.14+kali-amd64-x86_64-with-glibc2.42",
+    "torch": "2.8.0+cpu",
+    "numpy": "2.3.5",
+    "pandas": "2.3.3"
+  },
+  "data_sha256": {
+    "train_FD001.txt": "963b5e22825b34d8b21c69e1aeb4af3e647050eb672ee8834ba4b5d91d2de0f8",
+    "test_FD001.txt": "3cda7109ce17bafb5443f2ac926cfcf88154b941b8c4cf95eb55d1ddd6f52851",
+    "RUL_FD001.txt": "a19c8ec94931949d0485bdc35118206e9c81c4547b422efb9cf86f4ceddbceca"
+  },
+  "interpretation": "Exploratory repeated validation comparison. Mean and sample SD summarize three seed-specific 80/20 engine holdouts; they are not confidence intervals. Official test labels were not used by this study, but were accessed separately for earlier pipeline debugging, so no blind final test claim is made.",
+  "study_command": "python research/run_validation_study.py --data-dir data/raw --output-dir artifacts/validation-study --epochs 5 --seeds 42 43 44 --cpu"
+}
