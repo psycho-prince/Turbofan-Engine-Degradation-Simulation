@@ -140,3 +140,7 @@ Keep raw archives, model checkpoints, and operational data out of Git. Report th
 ## Citation
 
 A. Saxena and K. Goebel (2008), “Turbofan Engine Degradation Simulation Data Set,” NASA Ames Prognostics Data Repository, NASA Ames Research Center, Moffett Field, CA. The dataset is simulated and is not a record of in-service aircraft measurements.
+
+## Search tags
+
+#NASA #CMAPSS #Turbofan #PredictiveMaintenance #RemainingUsefulLife #RULPrediction #Prognostics #LSTM #PyTorch #TimeSeries #MachineLearning #ConditionMonitoring #Aerospace #Python
